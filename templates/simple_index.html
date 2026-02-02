@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>📚 Book Scanner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding-bottom: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 15px;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .scanner-box {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        video {
+            width: 100%;
+            border-radius: 8px;
+            background: #000;
+            max-height: 300px;
+            object-fit: cover;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #48bb78;
+            color: white;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: 500;
+            display: none;
+        }
+
+        .success {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .error {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .info {
+            background: #bee3f8;
+            color: #2c5282;
+        }
+
+        .book-list {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .book-item {
+            padding: 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .book-item:last-child {
+            border-bottom: none;
+        }
+
+        .book-title {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+
+        .book-author {
+            color: #667eea;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .book-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #999;
+        }
+
+        .delete-btn {
+            background: #f56565;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        #manual-input {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 Book Scanner</h1>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value" id="total">0</div>
+                    <div class="stat-label">Total Books</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="session">0</div>
+                    <div class="stat-label">This Session</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="scanner-box">
+            <video id="video" autoplay playsinline></video>
+            <div class="controls">
+                <button id="camera-btn" class="btn-primary" onclick="toggleCamera()">
+                    📷 Start Camera
+                </button>
+                <button class="btn-secondary" onclick="toggleManual()">
+                    ⌨️ Manual
+                </button>
+            </div>
+        </div>
+
+        <div id="manual-input" class="scanner-box">
+            <input type="text" id="isbn-input" placeholder="Enter ISBN" inputmode="numeric">
+            <button class="btn-primary" onclick="submitManual()" style="width: 100%;">
+                Add Book
+            </button>
+        </div>
+
+        <div id="message" class="message"></div>
+
+        <div class="book-list">
+            <div id="books" class="empty">Loading...</div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/@zxing/library@latest"></script>
+    <script>
+        let camera = false;
+        let scanning = false;
+        let session = 0;
+        let codeReader = null;
+        let stream = null;
+        let cooldown = false;
+
+        // Load books on start
+        loadBooks();
+        updateStats();
+
+        function toggleCamera() {
+            const btn = document.getElementById('camera-btn');
+            const video = document.getElementById('video');
+            
+            if (camera) {
+                if (stream) {
+                    stream.getTracks().forEach(t => t.stop());
+                    stream = null;
+                }
+                video.srcObject = null;
+                camera = false;
+                scanning = false;
+                btn.textContent = '📷 Start Camera';
+                btn.className = 'btn-primary';
+            } else {
+                navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'environment' } 
+                })
+                .then(s => {
+                    stream = s;
+                    video.srcObject = s;
+                    camera = true;
+                    scanning = true;
+                    btn.textContent = '⏹️ Stop';
+                    btn.className = 'btn-danger';
+                    startScan();
+                })
+                .catch(e => showMsg('Camera error: ' + e.message, 'error'));
+            }
+        }
+
+        async function startScan() {
+            if (!codeReader) {
+                codeReader = new ZXing.BrowserMultiFormatReader();
+            }
+            
+            while (scanning && camera) {
+                try {
+                    const result = await codeReader.decodeOnceFromVideoDevice(undefined, 'video');
+                    if (result && !cooldown) {
+                        handleScan(result.text);
+                        cooldown = true;
+                        setTimeout(() => cooldown = false, 1000);
+                    }
+                } catch (e) {
+                    // Continue scanning
+                }
+                await new Promise(r => setTimeout(r, 100));
+            }
+        }
+
+        function toggleManual() {
+            const manual = document.getElementById('manual-input');
+            manual.style.display = manual.style.display === 'none' ? 'block' : 'none';
+            if (manual.style.display === 'block') {
+                document.getElementById('isbn-input').focus();
+            }
+        }
+
+        function submitManual() {
+            const isbn = document.getElementById('isbn-input').value.trim();
+            if (isbn) {
+                handleScan(isbn);
+                document.getElementById('isbn-input').value = '';
+            }
+        }
+
+        async function handleScan(isbn) {
+            showMsg('Processing: ' + isbn, 'info');
+            
+            try {
+                const res = await fetch('/api/scan', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({isbn})
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    if (data.duplicate) {
+                        showMsg('Already scanned!', 'info');
+                    } else {
+                        showMsg('✓ Added: ' + data.title, 'success');
+                        session++;
+                        document.getElementById('session').textContent = session;
+                        loadBooks();
+                        updateStats();
+                    }
+                } else {
+                    showMsg('Error: ' + data.error, 'error');
+                }
+            } catch (e) {
+                showMsg('Network error', 'error');
+            }
+        }
+
+        async function loadBooks() {
+            try {
+                const res = await fetch('/api/books');
+                const books = await res.json();
+                const el = document.getElementById('books');
+                
+                if (books.length === 0) {
+                    el.innerHTML = '<div class="empty">No books yet<br>Start scanning! 📚</div>';
+                } else {
+                    el.innerHTML = books.map(b => `
+                        <div class="book-item">
+                            <div class="book-title">${esc(b.title)}</div>
+                            <div class="book-author">${esc(b.authors)}</div>
+                            <div class="book-meta">
+                                <span>ISBN: ${esc(b.isbn)}</span>
+                                <button class="delete-btn" onclick="deleteBook('${esc(b.isbn)}')">Delete</button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function deleteBook(isbn) {
+            if (!confirm('Delete this book?')) return;
+            
+            try {
+                await fetch('/api/delete/' + isbn, {method: 'DELETE'});
+                showMsg('Deleted', 'success');
+                loadBooks();
+                updateStats();
+            } catch (e) {
+                showMsg('Error', 'error');
+            }
+        }
+
+        async function updateStats() {
+            try {
+                const res = await fetch('/api/stats');
+                const data = await res.json();
+                document.getElementById('total').textContent = data.total_books;
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function showMsg(text, type) {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            msg.className = 'message ' + type;
+            msg.style.display = 'block';
+            setTimeout(() => msg.style.display = 'none', 3000);
+        }
+
+        function esc(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Enter key for manual input
+        document.getElementById('isbn-input').addEventListener('keypress', e => {
+            if (e.key === 'Enter') submitManual();
+        });
+    </script>
+</body>
+</html>

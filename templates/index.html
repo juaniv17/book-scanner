@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>📚 Book Scanner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 24px;
+            text-align: center;
+        }
+
+        .stats {
+            background: rgba(255, 255, 255, 0.9);
+            margin: 15px;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+
+        .stat-item {
+            flex: 1;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .scanner-container {
+            margin: 15px;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        #video {
+            width: 100%;
+            display: block;
+            max-height: 400px;
+            object-fit: cover;
+        }
+
+        .scanner-overlay {
+            position: relative;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .scan-line {
+            position: absolute;
+            top: 50%;
+            left: 10%;
+            right: 10%;
+            height: 2px;
+            background: #667eea;
+            animation: scan 2s ease-in-out infinite;
+        }
+
+        @keyframes scan {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        .controls {
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:active {
+            background: #5568d3;
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-secondary:active {
+            background: #38a169;
+            transform: scale(0.98);
+        }
+
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+
+        .btn-disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .status-message {
+            margin: 10px 15px;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 500;
+            display: none;
+        }
+
+        .status-success {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .status-error {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .status-info {
+            background: #bee3f8;
+            color: #2c5282;
+        }
+
+        .books-list {
+            margin: 15px;
+        }
+
+        .book-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .book-title {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+
+        .book-authors {
+            color: #667eea;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .book-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #999;
+            margin-top: 8px;
+        }
+
+        .delete-btn {
+            background: #f56565;
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 5px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: white;
+        }
+
+        .empty-state-icon {
+            font-size: 60px;
+            margin-bottom: 15px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: white;
+        }
+
+        .spinner {
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #manual-input-container {
+            margin: 15px;
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        #manual-isbn-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📚 Book Scanner</h1>
+    </div>
+
+    <div class="stats">
+        <div class="stat-item">
+            <div class="stat-value" id="total-books">0</div>
+            <div class="stat-label">Total Books</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value" id="session-count">0</div>
+            <div class="stat-label">This Session</div>
+        </div>
+    </div>
+
+    <div class="scanner-container">
+        <video id="video" autoplay playsinline></video>
+        <canvas id="canvas" style="display: none;"></canvas>
+    </div>
+
+    <div class="controls">
+        <button id="start-camera" class="btn-primary">📷 Start Camera</button>
+        <button id="toggle-manual" class="btn-secondary">⌨️ Manual Input</button>
+    </div>
+
+    <div id="manual-input-container">
+        <input type="text" id="manual-isbn-input" placeholder="Enter ISBN manually" 
+               inputmode="numeric" pattern="[0-9]*">
+        <button id="submit-manual" class="btn-primary" style="width: 100%;">Add Book</button>
+    </div>
+
+    <div id="status-message" class="status-message"></div>
+
+    <div class="books-list" id="books-list">
+        <div class="loading">
+            <div class="spinner"></div>
+            Loading books...
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/@zxing/library@latest"></script>
+    <script>
+        let cameraActive = false;
+        let scanning = false;
+        let sessionCount = 0;
+        let codeReader = null;
+        let scanCooldown = false;
+        let stream = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadBooks();
+            updateStats();
+            
+            document.getElementById('start-camera').addEventListener('click', toggleCamera);
+            document.getElementById('toggle-manual').addEventListener('click', toggleManualInput);
+            document.getElementById('submit-manual').addEventListener('click', submitManualISBN);
+            
+            // Allow Enter key to submit manual ISBN
+            document.getElementById('manual-isbn-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    submitManualISBN();
+                }
+            });
+        });
+
+        async function toggleCamera() {
+            const btn = document.getElementById('start-camera');
+            const video = document.getElementById('video');
+            
+            if (cameraActive) {
+                stopCamera();
+                btn.textContent = '📷 Start Camera';
+                btn.classList.remove('btn-danger');
+                btn.classList.add('btn-primary');
+            } else {
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { facingMode: 'environment' } 
+                    });
+                    video.srcObject = stream;
+                    cameraActive = true;
+                    scanning = true;
+                    btn.textContent = '⏹️ Stop Camera';
+                    btn.classList.remove('btn-primary');
+                    btn.classList.add('btn-danger');
+                    startScanning();
+                } catch (error) {
+                    showMessage('Unable to access camera: ' + error.message, 'error');
+                }
+            }
+        }
+
+        function stopCamera() {
+            const video = document.getElementById('video');
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            video.srcObject = null;
+            cameraActive = false;
+            scanning = false;
+        }
+
+        async function startScanning() {
+            if (!codeReader) {
+                codeReader = new ZXing.BrowserMultiFormatReader();
+            }
+
+            const video = document.getElementById('video');
+            
+            while (scanning && cameraActive) {
+                try {
+                    const result = await codeReader.decodeOnceFromVideoDevice(undefined, 'video');
+                    if (result && !scanCooldown) {
+                        const barcode = result.text;
+                        console.log('Scanned:', barcode);
+                        handleScan(barcode);
+                        
+                        // Cooldown to prevent duplicate scans
+                        scanCooldown = true;
+                        setTimeout(() => { scanCooldown = false; }, 1000);
+                    }
+                } catch (error) {
+                    // Continue scanning even if decode fails
+                }
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+        }
+
+        function toggleManualInput() {
+            const container = document.getElementById('manual-input-container');
+            const btn = document.getElementById('toggle-manual');
+            
+            if (container.style.display === 'none' || !container.style.display) {
+                container.style.display = 'block';
+                btn.textContent = '📷 Back to Camera';
+                document.getElementById('manual-isbn-input').focus();
+            } else {
+                container.style.display = 'none';
+                btn.textContent = '⌨️ Manual Input';
+            }
+        }
+
+        function submitManualISBN() {
+            const input = document.getElementById('manual-isbn-input');
+            const isbn = input.value.trim();
+            
+            if (isbn) {
+                handleScan(isbn);
+                input.value = '';
+            } else {
+                showMessage('Please enter an ISBN', 'error');
+            }
+        }
+
+        async function handleScan(isbn) {
+            showMessage('Processing ISBN: ' + isbn, 'info');
+            
+            try {
+                const response = await fetch('/api/scan', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ isbn: isbn })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    if (data.duplicate) {
+                        showMessage('📖 Already scanned: ' + isbn, 'info');
+                    } else {
+                        showMessage(`✓ Added: ${data.title}`, 'success');
+                        sessionCount++;
+                        document.getElementById('session-count').textContent = sessionCount;
+                        loadBooks();
+                        updateStats();
+                    }
+                } else {
+                    showMessage('Error: ' + data.error, 'error');
+                }
+            } catch (error) {
+                showMessage('Network error: ' + error.message, 'error');
+            }
+        }
+
+        async function loadBooks() {
+            const listEl = document.getElementById('books-list');
+            
+            try {
+                const response = await fetch('/api/books');
+                const books = await response.json();
+                
+                if (books.length === 0) {
+                    listEl.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📚</div>
+                            <div>No books scanned yet</div>
+                            <div style="margin-top: 10px; font-size: 14px; opacity: 0.8;">
+                                Start scanning to build your library!
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    listEl.innerHTML = books.map(book => `
+                        <div class="book-item">
+                            <div class="book-title">${escapeHtml(book.title)}</div>
+                            <div class="book-authors">${escapeHtml(book.authors)}</div>
+                            <div class="book-meta">
+                                <span>ISBN: ${escapeHtml(book.isbn)}</span>
+                                <button class="delete-btn" onclick="deleteBook('${escapeHtml(book.isbn)}')">
+                                    Delete
+                                </button>
+                            </div>
+                            <div style="font-size: 11px; color: #aaa; margin-top: 5px;">
+                                ${escapeHtml(book.timestamp)}
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                listEl.innerHTML = `
+                    <div class="empty-state">
+                        <div style="color: #f56565;">Error loading books</div>
+                    </div>
+                `;
+            }
+        }
+
+        async function deleteBook(isbn) {
+            if (!confirm('Delete this book?')) return;
+            
+            try {
+                const response = await fetch(`/api/delete/${isbn}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    showMessage('Book deleted', 'success');
+                    loadBooks();
+                    updateStats();
+                } else {
+                    showMessage('Error deleting book', 'error');
+                }
+            } catch (error) {
+                showMessage('Network error', 'error');
+            }
+        }
+
+        async function updateStats() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+                document.getElementById('total-books').textContent = data.total_books;
+            } catch (error) {
+                console.error('Error updating stats:', error);
+            }
+        }
+
+        function showMessage(text, type) {
+            const msg = document.getElementById('status-message');
+            msg.textContent = text;
+            msg.className = 'status-message status-' + type;
+            msg.style.display = 'block';
+            
+            setTimeout(() => {
+                msg.style.display = 'none';
+            }, 3000);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Stop camera when page is hidden
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && cameraActive) {
+                stopCamera();
+                document.getElementById('start-camera').textContent = '📷 Start Camera';
+                document.getElementById('start-camera').classList.remove('btn-danger');
+                document.getElementById('start-camera').classList.add('btn-primary');
+            }
+        });
+    </script>
+</body>
+</html>
